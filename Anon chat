@@ -1,0 +1,61 @@
+import asyncio
+from aiogram import Bot, Dispatcher, types
+from aiogram.filters import Command
+
+TOKEN = "8973129060:AAFklCes9Kw917X0iBlCiNgzKhY4RpXqKnI"
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+waiting_users = []
+pairs = {}
+
+# 🔘 /start
+@dp.message(Command("start"))
+async def start(message: types.Message):
+    await message.answer(
+        "👋 Привіт! Це анонімний чат\n\n"
+        "Натисни /search щоб знайти співрозмовника"
+    )
+
+# 🔍 Пошук партнера
+@dp.message(Command("search"))
+async def search(message: types.Message):
+    user_id = message.from_user.id
+
+    if user_id in pairs:
+        await message.answer("⚠️ Ти вже в чаті")
+        return
+
+    if user_id not in waiting_users:
+        waiting_users.append(user_id)
+
+    await message.answer("⏳ Пошук співрозмовника...")
+
+    if len(waiting_users) >= 2:
+        u1 = waiting_users.pop(0)
+        u2 = waiting_users.pop(0)
+
+        pairs[u1] = u2
+        pairs[u2] = u1
+
+        await bot.send_message(u1, "✅ Співрозмовник знайдений!")
+        await bot.send_message(u2, "✅ Співрозмовник знайдений!")
+
+# 💬 Чат
+@dp.message()
+async def chat(message: types.Message):
+    user_id = message.from_user.id
+
+    if user_id in pairs:
+        partner_id = pairs[user_id]
+        await bot.send_message(partner_id, message.text)
+    else:
+        await message.answer("Натисни /search щоб почати чат")
+
+# 🚀 запуск
+async def main():
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())
